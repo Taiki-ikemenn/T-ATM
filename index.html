@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>たいATM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+  :root{
+    --navy:#0E1626; --navy-2:#16223A; --card:#1B2A47;
+    --ink:#F1F4F8; --ink-dim:#93A0BE;
+    --blue:#5B9CFF; --blue-dark:#1E3A66; --line:#2A3B5E; --danger:#FF6B6B; --amber:#FF9A3D; --green:#4ADE80;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; min-height:100vh;
+    background:
+      radial-gradient(1100px 600px at 15% -10%, #1D2F5A 0%, transparent 60%),
+      radial-gradient(900px 500px at 110% 10%, #142140 0%, transparent 55%),
+      var(--navy);
+    color:var(--ink); font-family:'M PLUS Rounded 1c', sans-serif;
+    padding:28px 16px 50px;
+  }
+  .mono{font-family:'JetBrains Mono', monospace;}
+  .hidden{ display:none !important; }
+  .wrap{ max-width:460px; margin:0 auto; }
+
+  .brand{ display:flex; align-items:center; gap:10px; margin-bottom:18px; padding-left:2px; }
+  .brand .mark{
+    width:34px;height:34px;border-radius:10px;
+    background:linear-gradient(145deg, var(--blue), #3B7DFF);
+    display:flex;align-items:center;justify-content:center;
+    font-weight:800; color:#08132B; font-size:15px;
+  }
+  .brand span{ font-weight:800; font-size:17px; }
+  .brand small{ color:var(--ink-dim); font-size:11px; display:block; }
+
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:20px;
+    padding:22px; box-shadow:0 18px 44px rgba(0,0,0,.4); margin-bottom:14px;
+  }
+  h1{ font-size:20px; margin:0 0 4px; font-weight:800; }
+  .sub{ color:var(--ink-dim); font-size:13px; margin:0 0 16px; line-height:1.5; }
+
+  .field{ margin-bottom:12px; }
+  .field label{ display:block; font-size:12px; color:var(--ink-dim); margin-bottom:6px; }
+  .field input, .field textarea{
+    width:100%; padding:12px 14px; background:var(--navy-2); border:1px solid var(--line);
+    border-radius:12px; color:var(--ink); font-size:14.5px; font-family:inherit; outline:none;
+  }
+  .field input:focus{ border-color:var(--blue); }
+
+  .btn{
+    width:100%; padding:14px 16px; border-radius:13px; border:none;
+    font-family:inherit; font-weight:800; font-size:15px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .btn:active{ transform:scale(.98); }
+  .btn-primary{ background:var(--blue); color:#08132B; margin-top:6px; }
+  .btn-outline{ background:transparent; color:var(--ink); border:1px solid var(--line); margin-top:8px; }
+  .btn-danger{ background:transparent; color:var(--danger); border:1px solid #5A2E33; margin-top:8px; }
+  .btn-google{ background:#fff; color:#1F2937; margin-top:8px; font-weight:700; font-size:14px; }
+  .btn-google svg{width:16px;height:16px;}
+
+  .divider{ display:flex; align-items:center; gap:10px; margin:14px 0; color:var(--ink-dim); font-size:11px; }
+  .divider::before, .divider::after{ content:""; flex:1; height:1px; background:var(--line); }
+
+  .msg{ font-size:12.5px; padding:10px 12px; border-radius:10px; margin-bottom:12px; display:none; line-height:1.5; }
+  .msg.show{ display:block; }
+  .msg.error{ background:#3A1B1E; color:#FFB3B3; border:1px solid #5A2E33; }
+  .msg.success{ background:#12332C; color:#9CEFDD; border:1px solid #2C6A5F; }
+
+  #reader{ width:100%; border-radius:14px; overflow:hidden; margin-bottom:12px; background:#000; }
+  .back-btn{
+    background:var(--navy-2); border:1px solid var(--line); color:var(--ink);
+    width:34px; height:34px; border-radius:10px; display:inline-flex;
+    align-items:center; justify-content:center; cursor:pointer; font-size:16px; margin-bottom:12px;
+  }
+
+  .paycard{
+    background:linear-gradient(150deg, #1B2A47, #101A30);
+    border:1px solid var(--line); border-radius:16px; padding:18px; margin-bottom:14px;
+  }
+  .paycard .label{ font-size:10.5px; color:var(--ink-dim); letter-spacing:.06em; }
+  .paycard .holder{ font-size:16px; font-weight:800; margin:2px 0 10px; }
+  .paycard .number{ font-family:'JetBrains Mono', monospace; font-size:16px; letter-spacing:.06em; margin-bottom:10px; }
+  .paycard .balance-row{ display:flex; justify-content:space-between; align-items:flex-end; }
+  .paycard .balance{ font-size:26px; font-weight:800; color:var(--blue); font-family:'JetBrains Mono', monospace; }
+  .paycard .memo{ font-size:11.5px; color:var(--ink-dim); margin-top:8px; }
+  .locked-badge{ display:inline-block; font-size:10.5px; color:var(--danger); background:#3A1B1E; border:1px solid #5A2E33; border-radius:999px; padding:3px 9px; margin-top:8px; }
+
+  .history-btn{
+    width:100%; padding:11px; border-radius:11px; background:var(--navy-2); border:1px solid var(--line);
+    color:var(--ink); font-family:inherit; font-size:13px; cursor:pointer; margin-bottom:14px;
+  }
+
+  .action-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .action-btn{
+    background:var(--navy-2); border:1px solid var(--line); border-radius:14px; padding:16px 8px;
+    color:var(--ink); font-family:inherit; cursor:pointer; text-align:center;
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+  }
+  .action-btn .ico{ font-size:24px; }
+  .action-btn .lbl{ font-size:12.5px; font-weight:700; }
+  .action-btn.locked-state{ border-color:#5A2E33; }
+
+  .amount-display{ text-align:center; margin:10px 0 16px; }
+  .amount-input{
+    width:100%; text-align:center; font-size:34px; font-weight:800; font-family:'JetBrains Mono', monospace;
+    background:var(--navy-2); border:1px solid var(--line); border-radius:14px; padding:14px; color:var(--ink);
+  }
+  .preset-row{ display:flex; gap:8px; margin:10px 0 16px; }
+  .preset-row button{
+    flex:1; padding:10px 4px; border-radius:10px; background:var(--navy-2); border:1px solid var(--line);
+    color:var(--ink); font-family:inherit; font-size:12.5px; cursor:pointer;
+  }
+
+  .tx-row{ display:flex; justify-content:space-between; align-items:center; padding:11px 12px; background:var(--navy-2); border:1px solid var(--line); border-radius:11px; margin-bottom:8px; }
+  .tx-row .tx-type{ font-size:12.5px; font-weight:700; }
+  .tx-row .tx-date{ font-size:10.5px; color:var(--ink-dim); font-family:'JetBrains Mono', monospace; }
+  .tx-row .tx-amt{ font-family:'JetBrains Mono', monospace; font-weight:800; font-size:14px; }
+  .tx-amt.plus{ color:var(--green); }
+  .tx-amt.minus{ color:var(--danger); }
+
+  .footnote{ text-align:center; color:var(--ink-dim); font-size:11px; margin-top:14px; opacity:.7; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="brand"><div class="mark">¥</div><div><span>たい ATM</span><small>tai-atm</small></div></div>
+
+  <!-- ==== スタート/スキャン画面 ==== -->
+  <div id="scanScreen" class="card">
+    <h1>カードを読み込む</h1>
+    <p class="sub">たいpayカードのQRコードを読み込んでね。iPadのSafariでも使えるよ。</p>
+    <div id="scanMsg" class="msg"></div>
+    <div id="reader"></div>
+    <button class="btn btn-outline" id="stopScanBtn">カメラを止める</button>
+    <div class="divider">読み取れない時</div>
+    <div class="field"><label>カード番号を手入力</label><input type="text" id="manualCardInput" placeholder="例: 0000000001" inputmode="numeric"></div>
+    <button class="btn btn-primary" id="manualCardBtn">この番号で探す</button>
+  </div>
+
+  <!-- ==== ATMメイン画面 ==== -->
+  <div id="atmScreen" class="card hidden">
+    <button class="back-btn" id="atmRescanBtn" title="別のカードを読む">↺</button>
+    <div id="atmCardInfo"></div>
+    <button class="history-btn" id="toHistoryBtn">📜 履歴を見る</button>
+    <div class="action-grid">
+      <button class="action-btn" data-act="charge"><span class="ico">💰</span><span class="lbl">チャージ</span></button>
+      <button class="action-btn" data-act="link"><span class="ico">🔗</span><span class="lbl">アカウント連携</span></button>
+      <button class="action-btn" data-act="transfer"><span class="ico">💸</span><span class="lbl">送金</span></button>
+      <button class="action-btn" data-act="info"><span class="ico">🪪</span><span class="lbl">カード情報</span></button>
+      <button class="action-btn" id="lockActionBtn" data-act="lock"><span class="ico">🔒</span><span class="lbl" id="lockBtnLabel">ロック</span></button>
+      <button class="action-btn" data-act="statement"><span class="ico">📄</span><span class="lbl">明細ダウンロード</span></button>
+    </div>
+  </div>
+
+  <!-- ==== 履歴 ==== -->
+  <div id="historyScreen" class="card hidden">
+    <button class="back-btn" id="historyBack">←</button>
+    <h1>利用履歴</h1>
+    <div id="historyList"></div>
+    <p class="sub" id="historyEmpty">まだ履歴がないよ。</p>
+  </div>
+
+  <!-- ==== チャージ ==== -->
+  <div id="chargeScreen" class="card hidden">
+    <button class="back-btn" id="chargeBack">←</button>
+    <h1>💰 チャージ</h1>
+    <p class="sub">残高に追加する金額を入力してね。</p>
+    <div class="amount-display"><input type="number" id="chargeAmountInput" class="amount-input" placeholder="0" inputmode="numeric"></div>
+    <div class="preset-row">
+      <button data-amt="1000">+1000</button><button data-amt="3000">+3000</button>
+      <button data-amt="5000">+5000</button><button data-amt="10000">+10000</button>
+    </div>
+    <div id="chargeMsg" class="msg"></div>
+    <button class="btn btn-primary" id="chargeSubmitBtn">チャージする</button>
+  </div>
+
+  <!-- ==== 送金 ==== -->
+  <div id="transferScreen" class="card hidden">
+    <button class="back-btn" id="transferBack">←</button>
+    <h1>💸 送金</h1>
+    <p class="sub">送りたい相手のカード番号と金額を入力してね。</p>
+    <div class="field"><label>相手のカード番号</label><input type="text" id="transferTarget" inputmode="numeric" placeholder="例: 0000000002"></div>
+    <div class="amount-display"><input type="number" id="transferAmountInput" class="amount-input" placeholder="0" inputmode="numeric"></div>
+    <div id="transferMsg" class="msg"></div>
+    <button class="btn btn-primary" id="transferSubmitBtn">送金する</button>
+  </div>
+
+  <!-- ==== アカウント連携 ==== -->
+  <div id="linkScreen" class="card hidden">
+    <button class="back-btn" id="linkBack">←</button>
+    <h1>🔗 アカウント連携</h1>
+    <p class="sub">たいアカウントでログインすると、このカードと連携できるよ。</p>
+    <div id="linkAuthMsg" class="msg"></div>
+    <div id="linkLoginBox">
+      <button class="btn btn-google" id="googleBtn">
+        <svg viewBox="0 0 24 24"><path fill="#4285F4" d="M23.52 12.27c0-.85-.08-1.67-.22-2.45H12v4.64h6.47a5.53 5.53 0 0 1-2.4 3.63v3h3.87c2.27-2.09 3.58-5.17 3.58-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.95-2.91l-3.87-3c-1.08.72-2.45 1.15-4.08 1.15-3.13 0-5.78-2.11-6.73-4.96H1.28v3.09A11.996 11.996 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.27 14.28A7.2 7.2 0 0 1 4.89 12c0-.79.14-1.56.38-2.28V6.63H1.28A12 12 0 0 0 0 12c0 1.94.47 3.77 1.28 5.37l3.99-3.09z"/><path fill="#EA4335" d="M12 4.76c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.23 0 12 0 7.31 0 3.26 2.69 1.28 6.63l3.99 3.09C6.22 6.87 8.87 4.76 12 4.76z"/></svg>
+        Googleでログイン
+      </button>
+      <div class="divider">または</div>
+      <div class="field"><label>メールアドレス</label><input type="email" id="linkEmail"></div>
+      <div class="field"><label>パスワード</label><input type="password" id="linkPassword"></div>
+      <button class="btn btn-primary" id="linkLoginBtn">ログイン</button>
+    </div>
+    <div id="linkFormBox" class="hidden">
+      <p class="sub" id="linkGreeting">-</p>
+      <button class="btn btn-primary" id="linkSubmitBtn">このカードと連携する</button>
+      <button class="btn btn-outline" id="linkLogoutBtn">ログアウト</button>
+    </div>
+  </div>
+
+  <!-- ==== カード情報 ==== -->
+  <div id="infoScreen" class="card hidden">
+    <button class="back-btn" id="infoBack">←</button>
+    <h1>🪪 カード情報</h1>
+    <div id="infoBox"></div>
+  </div>
+
+  <p class="footnote">tai-atm · powered by tai-account & tai-pay</p>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js";
+  import {
+    getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut,
+    GoogleAuthProvider, signInWithPopup
+  } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
+  import {
+    getFirestore, doc, getDoc, setDoc, getDocs, collection, query, where, orderBy, limit,
+    runTransaction, addDoc, serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDNKPM8KCe6RGWuaQOUDorBtjCD3IGoe1E",
+    authDomain: "tai-account.firebaseapp.com",
+    projectId: "tai-account",
+    storageBucket: "tai-account.firebasestorage.app",
+    messagingSenderId: "579819210756",
+    appId: "1:579819210756:web:7eba19a9d4c2ac7697cd51"
+  };
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const googleProvider = new GoogleAuthProvider();
+
+  const screens = {
+    scan: document.getElementById('scanScreen'),
+    atm: document.getElementById('atmScreen'),
+    history: document.getElementById('historyScreen'),
+    charge: document.getElementById('chargeScreen'),
+    transfer: document.getElementById('transferScreen'),
+    link: document.getElementById('linkScreen'),
+    info: document.getElementById('infoScreen'),
+  };
+  function showOnly(name){ Object.values(screens).forEach(s => s.classList.add('hidden')); screens[name].classList.remove('hidden'); }
+  function setMsg(id, text, type){ const el = document.getElementById(id); el.textContent = text; el.className = 'msg show ' + type; }
+  function clearMsg(id){ document.getElementById(id).className = 'msg'; }
+  function fmtYen(n){ return '¥' + Number(n||0).toLocaleString('ja-JP'); }
+  function formatCardNo(id){ return (id || '').replace(/(\d{4})(?=\d)/g, '$1 '); }
+  function friendlyError(err){
+    const map = {
+      'auth/invalid-email':'メールアドレスの形が正しくないよ','auth/user-not-found':'そのメールアドレスは登録されてないよ',
+      'auth/wrong-password':'パスワードが違うよ','auth/invalid-credential':'メールアドレスかパスワードが違うよ',
+      'auth/popup-closed-by-user':'ポップアップが閉じられちゃった'
+    };
+    return map[err.code] || (err.message || 'なにかエラーが起きたよ');
+  }
+
+  let currentUser = null;
+  onAuthStateChanged(auth, (user) => {
+    currentUser = user;
+    if (user) {
+      document.getElementById('linkLoginBox').classList.add('hidden');
+      document.getElementById('linkFormBox').classList.remove('hidden');
+      document.getElementById('linkGreeting').textContent = (user.displayName || user.email) + ' さんとしてログイン中だよ。';
+    } else {
+      document.getElementById('linkLoginBox').classList.remove('hidden');
+      document.getElementById('linkFormBox').classList.add('hidden');
+    }
+  });
+
+  showOnly('scan');
+
+  // ================= QRスキャン =================
+  let html5QrCode = null; let scannerRunning = false;
+  function startScanner(){
+    if (scannerRunning) return;
+    html5QrCode = new Html5Qrcode("reader");
+    Html5Qrcode.getCameras().then(cameras => {
+      if (!cameras || cameras.length === 0) { setMsg('scanMsg', 'カメラが見つからなかったよ。下の手入力を使ってね。', 'error'); return; }
+      const camId = cameras.find(c => /back|rear|environment/i.test(c.label))?.id || cameras[cameras.length - 1].id;
+      html5QrCode.start(camId, { fps: 10, qrbox: { width: 240, height: 240 } },
+        (decodedText) => { onScanSuccess(decodedText); }, () => {}
+      ).then(() => { scannerRunning = true; }).catch(err => setMsg('scanMsg', 'カメラを起動できなかったよ: ' + err, 'error'));
+    }).catch(() => setMsg('scanMsg', 'カメラへのアクセスを許可してね。', 'error'));
+  }
+  function stopScanner(){ if (html5QrCode && scannerRunning) { html5QrCode.stop().then(() => scannerRunning = false).catch(() => {}); } }
+  document.getElementById('stopScanBtn').addEventListener('click', stopScanner);
+
+  function extractCardNumber(raw){
+    const m = raw.match(/taipay:(\d+)/i);
+    if (m) return m[1];
+    const digits = raw.replace(/\D/g, '');
+    return digits || null;
+  }
+  async function onScanSuccess(decodedText){
+    stopScanner();
+    const cardNo = extractCardNumber(decodedText);
+    if (!cardNo) { setMsg('scanMsg', 'これはたいpayのコードじゃないみたい。手入力で試してね。', 'error'); return; }
+    await lookupCard(cardNo);
+  }
+  document.getElementById('manualCardBtn').addEventListener('click', () => {
+    const v = document.getElementById('manualCardInput').value.replace(/\D/g,'');
+    if (!v) return;
+    lookupCard(v);
+  });
+
+  let currentCard = null;
+  async function lookupCard(cardNo){
+    clearMsg('scanMsg');
+    try {
+      const snap = await getDoc(doc(db, 'taipayCards', cardNo));
+      if (!snap.exists()) { setMsg('scanMsg', 'このカード番号は登録されてないよ。', 'error'); return; }
+      currentCard = { id: snap.id, ...snap.data() };
+      renderAtmScreen();
+      showOnly('atm');
+    } catch (err) { setMsg('scanMsg', '検索できなかった: ' + err.message, 'error'); }
+  }
+  async function refreshCurrentCard(){
+    const snap = await getDoc(doc(db, 'taipayCards', currentCard.id));
+    if (snap.exists()) currentCard = { id: snap.id, ...snap.data() };
+  }
+
+  function renderAtmScreen(){
+    document.getElementById('atmCardInfo').innerHTML = `
+      <div class="paycard">
+        <div class="label">TAI PAY カード</div>
+        <div class="holder">${currentCard.holderName || '名前未設定'}</div>
+        <div class="number">${formatCardNo(currentCard.id)}</div>
+        <div class="balance-row"><span class="label">残高</span><span class="balance">${fmtYen(currentCard.balance)}</span></div>
+        ${currentCard.isLocked ? '<div class="locked-badge">🔒 ロック中</div>' : ''}
+      </div>`;
+    document.getElementById('lockBtnLabel').textContent = currentCard.isLocked ? '解除' : 'ロック';
+    document.getElementById('lockActionBtn').classList.toggle('locked-state', !!currentCard.isLocked);
+  }
+  document.getElementById('atmRescanBtn').addEventListener('click', () => { currentCard = null; clearMsg('scanMsg'); document.getElementById('manualCardInput').value=''; showOnly('scan'); startScanner(); });
+
+  document.querySelectorAll('.action-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const act = btn.dataset.act;
+      if (act === 'charge') { document.getElementById('chargeAmountInput').value=''; clearMsg('chargeMsg'); showOnly('charge'); }
+      else if (act === 'link') { showOnly('link'); }
+      else if (act === 'transfer') { document.getElementById('transferTarget').value=''; document.getElementById('transferAmountInput').value=''; clearMsg('transferMsg'); showOnly('transfer'); }
+      else if (act === 'info') { renderInfoScreen(); showOnly('info'); }
+      else if (act === 'lock') { toggleLock(); }
+      else if (act === 'statement') { downloadStatement(); }
+    });
+  });
+  document.getElementById('historyBack').addEventListener('click', () => showOnly('atm'));
+  document.getElementById('chargeBack').addEventListener('click', () => showOnly('atm'));
+  document.getElementById('transferBack').addEventListener('click', () => showOnly('atm'));
+  document.getElementById('linkBack').addEventListener('click', () => showOnly('atm'));
+  document.getElementById('infoBack').addEventListener('click', () => showOnly('atm'));
+
+  // ================= 履歴 =================
+  document.getElementById('toHistoryBtn').addEventListener('click', async () => {
+    const list = document.getElementById('historyList'); list.innerHTML = '読み込み中…';
+    try {
+      const q = query(collection(db, 'taipayCards', currentCard.id, 'transactions'), orderBy('at', 'desc'), limit(50));
+      const snap = await getDocs(q);
+      list.innerHTML = '';
+      document.getElementById('historyEmpty').classList.toggle('hidden', !snap.empty);
+      snap.forEach(d => {
+        const tx = d.data();
+        const isPlus = tx.type === 'charge' || tx.type === 'transfer_in';
+        const label = { payment:'お支払い', charge:'チャージ', transfer_out:'送金(送った)', transfer_in:'送金(受け取り)' }[tx.type] || '取引';
+        const dateStr = tx.at && tx.at.toDate ? tx.at.toDate().toLocaleString('ja-JP') : '-';
+        const row = document.createElement('div'); row.className = 'tx-row';
+        row.innerHTML = `<div><div class="tx-type">${label}</div><div class="tx-date">${dateStr}</div></div><div class="tx-amt ${isPlus?'plus':'minus'}">${isPlus?'+':'-'}${fmtYen(tx.amount)}</div>`;
+        list.appendChild(row);
+      });
+    } catch (err) { list.innerHTML = '<p class="sub">読み込めなかった: ' + err.message + '</p>'; }
+    showOnly('history');
+  });
+
+  // ================= チャージ =================
+  document.querySelectorAll('#chargeScreen .preset-row button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const cur = Number(document.getElementById('chargeAmountInput').value) || 0;
+      document.getElementById('chargeAmountInput').value = cur + Number(btn.dataset.amt);
+    });
+  });
+  document.getElementById('chargeSubmitBtn').addEventListener('click', async () => {
+    clearMsg('chargeMsg');
+    const amt = Number(document.getElementById('chargeAmountInput').value);
+    if (!amt || amt <= 0) { setMsg('chargeMsg', '金額を入力してね。', 'error'); return; }
+    const cardRef = doc(db, 'taipayCards', currentCard.id);
+    try {
+      const newBalance = await runTransaction(db, async (tx) => {
+        const snap = await tx.get(cardRef);
+        if (!snap.exists()) throw new Error('NOT_FOUND');
+        const nb = (snap.data().balance || 0) + amt;
+        tx.update(cardRef, { balance: nb, updatedAtMs: Date.now() });
+        return nb;
+      });
+      await addDoc(collection(db, 'taipayCards', currentCard.id, 'transactions'), { type:'charge', amount: amt, balanceAfter: newBalance, at: serverTimestamp() });
+      await refreshCurrentCard(); renderAtmScreen();
+      setMsg('chargeMsg', `${fmtYen(amt)} チャージしたよ ✓`, 'success');
+      setTimeout(() => showOnly('atm'), 700);
+    } catch (err) { setMsg('chargeMsg', 'チャージできなかった: ' + err.message, 'error'); }
+  });
+
+  // ================= 送金 =================
+  document.getElementById('transferSubmitBtn').addEventListener('click', async () => {
+    clearMsg('transferMsg');
+    const target = document.getElementById('transferTarget').value.replace(/\D/g,'');
+    const amt = Number(document.getElementById('transferAmountInput').value);
+    if (!target) { setMsg('transferMsg', '相手のカード番号を入力してね。', 'error'); return; }
+    if (target === currentCard.id) { setMsg('transferMsg', '自分自身には送金できないよ。', 'error'); return; }
+    if (!amt || amt <= 0) { setMsg('transferMsg', '金額を入力してね。', 'error'); return; }
+    const fromRef = doc(db, 'taipayCards', currentCard.id);
+    const toRef = doc(db, 'taipayCards', target);
+    try {
+      const [fromBal, toBal] = await runTransaction(db, async (tx) => {
+        const fromSnap = await tx.get(fromRef);
+        const toSnap = await tx.get(toRef);
+        if (!fromSnap.exists()) throw new Error('NOT_FOUND_SELF');
+        if (!toSnap.exists()) throw new Error('NOT_FOUND_TARGET');
+        if (fromSnap.data().isLocked) throw new Error('LOCKED');
+        const fBal = fromSnap.data().balance || 0;
+        if (fBal < amt) throw new Error('INSUFFICIENT');
+        const newFrom = fBal - amt;
+        const newTo = (toSnap.data().balance || 0) + amt;
+        tx.update(fromRef, { balance: newFrom, updatedAtMs: Date.now() });
+        tx.update(toRef, { balance: newTo, updatedAtMs: Date.now() });
+        return [newFrom, newTo];
+      });
+      await addDoc(collection(db, 'taipayCards', currentCard.id, 'transactions'), { type:'transfer_out', amount: amt, balanceAfter: fromBal, counterparty: target, at: serverTimestamp() });
+      await addDoc(collection(db, 'taipayCards', target, 'transactions'), { type:'transfer_in', amount: amt, balanceAfter: toBal, counterparty: currentCard.id, at: serverTimestamp() });
+      await refreshCurrentCard(); renderAtmScreen();
+      setMsg('transferMsg', `${fmtYen(amt)} 送金したよ ✓`, 'success');
+      setTimeout(() => showOnly('atm'), 700);
+    } catch (err) {
+      const map = { NOT_FOUND_TARGET:'相手のカードが見つからなかったよ。', NOT_FOUND_SELF:'このカードが見つからなかったよ。', INSUFFICIENT:'残高が足りないよ。', LOCKED:'このカードはロックされてるよ。' };
+      setMsg('transferMsg', map[err.message] || ('エラー: ' + err.message), 'error');
+    }
+  });
+
+  // ================= アカウント連携 =================
+  document.getElementById('googleBtn').addEventListener('click', async () => {
+    clearMsg('linkAuthMsg');
+    try { await signInWithPopup(auth, googleProvider); } catch (err) { setMsg('linkAuthMsg', friendlyError(err), 'error'); }
+  });
+  document.getElementById('linkLoginBtn').addEventListener('click', async () => {
+    clearMsg('linkAuthMsg');
+    const email = document.getElementById('linkEmail').value.trim();
+    const pw = document.getElementById('linkPassword').value;
+    if (!email || !pw) { setMsg('linkAuthMsg', 'メールアドレスとパスワードを入力してね。', 'error'); return; }
+    try { await signInWithEmailAndPassword(auth, email, pw); } catch (err) { setMsg('linkAuthMsg', friendlyError(err), 'error'); }
+  });
+  document.getElementById('linkLogoutBtn').addEventListener('click', () => signOut(auth));
+  document.getElementById('linkSubmitBtn').addEventListener('click', async () => {
+    clearMsg('linkAuthMsg');
+    try {
+      await setDoc(doc(db, 'taipayCards', currentCard.id), { linkedUid: currentUser.uid, linkedName: currentUser.displayName || currentUser.email }, { merge:true });
+      await refreshCurrentCard();
+      setMsg('linkAuthMsg', '連携できたよ ✓', 'success');
+    } catch (err) { setMsg('linkAuthMsg', '連携できなかった: ' + err.message, 'error'); }
+  });
+
+  // ================= カード情報 =================
+  function renderInfoScreen(){
+    const qrData = encodeURIComponent(`taipay:${currentCard.id}`);
+    document.getElementById('infoBox').innerHTML = `
+      <div class="paycard">
+        <div class="label">持ち主</div>
+        <div class="holder">${currentCard.holderName || '名前未設定'}</div>
+        <div class="label">カード番号</div>
+        <div class="number">${formatCardNo(currentCard.id)}</div>
+        <div class="label">連携アカウント</div>
+        <div class="number" style="font-size:13px;">${currentCard.linkedName || 'なし'}</div>
+        <div class="label" style="margin-top:8px;">メモ</div>
+        <div class="memo">${currentCard.memo || '(なし)'}</div>
+      </div>
+      <div style="text-align:center;"><img src="https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${qrData}" width="140" height="140" style="border-radius:10px;"></div>`;
+  }
+
+  // ================= ロック/凍結 =================
+  async function toggleLock(){
+    const newLocked = !currentCard.isLocked;
+    if (!confirm(newLocked ? 'このカードをロックする?ロック中は支払いができなくなるよ。' : 'ロックを解除する?')) return;
+    try {
+      await setDoc(doc(db, 'taipayCards', currentCard.id), { isLocked: newLocked }, { merge:true });
+      await refreshCurrentCard(); renderAtmScreen();
+    } catch (err) { alert('変更できなかった: ' + err.message); }
+  }
+
+  // ================= 明細ダウンロード =================
+  async function downloadStatement(){
+    try {
+      const q = query(collection(db, 'taipayCards', currentCard.id, 'transactions'), orderBy('at', 'desc'), limit(200));
+      const snap = await getDocs(q);
+      let csv = '種類,金額,残高,日時\n';
+      snap.forEach(d => {
+        const tx = d.data();
+        const label = { payment:'お支払い', charge:'チャージ', transfer_out:'送金(送った)', transfer_in:'送金(受け取り)' }[tx.type] || '取引';
+        const dateStr = tx.at && tx.at.toDate ? tx.at.toDate().toLocaleString('ja-JP') : '-';
+        csv += `${label},${tx.amount},${tx.balanceAfter},${dateStr}\n`;
+      });
+      const blob = new Blob([csv], { type:'text/csv' });
+      const url = URL.createObjectURL(blob); const a = document.createElement('a');
+      a.href = url; a.download = `tai-pay-meisai-${currentCard.id}.csv`; a.click(); URL.revokeObjectURL(url);
+    } catch (err) { alert('書き出せなかった: ' + err.message); }
+  }
+
+  startScanner();
+</script>
+</body>
+</html>
